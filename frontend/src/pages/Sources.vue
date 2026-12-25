@@ -245,14 +245,14 @@ onMounted(() => {
               <div v-if="row.description" class="small muted">{{ row.description }}</div>
             </template>
           </el-table-column>
-          <el-table-column label="类型" width="160">
+          <el-table-column label="类型" width="220">
             <template #default="{ row }">
-              <el-tag effect="plain">{{ typeLabel(row) }}</el-tag>
+              <el-tag effect="plain" class="cell-tag" :title="typeLabel(row)">{{ typeLabel(row) }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column label="状态" width="145">
             <template #default="{ row }">
-              <el-tag :type="statusTag(row).type">{{ statusTag(row).text }}</el-tag>
+              <el-tag :type="statusTag(row).type" class="cell-tag" :title="statusTag(row).text">{{ statusTag(row).text }}</el-tag>
             </template>
           </el-table-column>
           <el-table-column label="配置摘要" min-width="200">
@@ -356,6 +356,14 @@ onMounted(() => {
 }
 .row-actions .el-button + .el-button {
   margin-left: 10px;
+}
+.cell-tag {
+  max-width: 100%;
+}
+.cell-tag :deep(.el-tag__content) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .text-danger {
   color: var(--tg-danger);
