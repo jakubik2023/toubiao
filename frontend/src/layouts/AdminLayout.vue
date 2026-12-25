@@ -81,7 +81,7 @@ async function logout() {
       <button v-for="m in modules" :key="m.key" class="rail-item" :class="{ active: moduleKey === m.key }" :title="m.label" @click="go(m.to)">
         <el-icon><component :is="m.icon" /></el-icon>
         <span>{{ m.label }}</span>
-        <span v-if="m.badge === 'matches' && matchesNew > 0" style="position:absolute;margin-left:34px;margin-top:-30px;background:var(--tg-danger);color:#fff;border-radius:9px;font-size:10px;line-height:16px;min-width:16px;padding:0 4px;text-align:center">{{ matchesNew > 99 ? '99+' : matchesNew }}</span>
+        <span v-if="m.badge === 'matches' && matchesNew > 0" class="rail-badge">{{ matchesNew > 99 ? '99+' : matchesNew }}</span>
       </button>
       <div class="rail-foot">
         <el-icon title="我的账号" @click="go('/account')"><User /></el-icon>
