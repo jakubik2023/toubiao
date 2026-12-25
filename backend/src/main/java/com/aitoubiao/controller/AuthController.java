@@ -4,6 +4,7 @@ import com.aitoubiao.common.ApiException;
 import com.aitoubiao.common.Db;
 import com.aitoubiao.common.Time;
 import com.aitoubiao.config.AppProperties;
+import com.aitoubiao.service.CaptchaService;
 import com.aitoubiao.service.LlmService;
 import com.aitoubiao.service.SecurityService;
 import com.aitoubiao.service.SettingsService;
@@ -27,11 +28,19 @@ public class AuthController {
     private final SecurityService security;
     private final SettingsService settings;
     private final LlmService llm;
+    private final CaptchaService captchaService;
     private final AppProperties props;
     private final Map<String, List<Long>> failures = new ConcurrentHashMap<>();
 
-    public AuthController(Db db, SecurityService security, SettingsService settings, LlmService llm, AppProperties props) {
-        this.db = db; this.security = security; this.settings = settings; this.llm = llm; this.props = props;
+    public AuthController(Db db, SecurityService security, SettingsService settings, LlmService llm,
+                          CaptchaService captcha, AppProperties props) {
+        this.db = db; this.security = security; this.settings = settings; this.llm = llm;
+        this.captchaService = captcha; this.props = props;
+    }
+
+    @GetMapping("/auth/captcha")
+    public Map<String, Object> captcha() {
+        return captchaService.create();
     }
 
     @PostMapping("/auth/login")
@@ -40,6 +49,10 @@ public class AuthController {
         Map<String, Object> body = payload == null ? Map.of() : payload;
         String username = body.get("username") == null ? "" : String.valueOf(body.get("username")).strip();
         String password = body.get("password") == null ? "" : String.valueOf(body.get("password"));
+        String captchaId = body.get("captcha_id") == null ? "" : String.valueOf(body.get("captcha_id")).strip();
+        String captchaCode = body.get("captcha_code") == null ? "" : String.valueOf(body.get("captcha_code")).strip();
+        if (captchaId.isEmpty() || captchaCode.isEmpty()) throw ApiException.bad("请输入图形验证码");
+        if (!captchaService.verify(captchaId, captchaCode)) throw ApiException.bad("验证码错误或已过期");
         String ip = request.getRemoteAddr();
         String key = ip + ":" + username;
         long now = System.currentTimeMillis();

@@ -13,6 +13,8 @@
 
 首次登录后建议在「我的账号」中修改密码。
 
+登录页已启用图形验证码：调用 `GET /api/auth/captcha` 获取 5 分钟有效的一次性验证码（返回 `captcha_id`、`image`、`expires_in`），`POST /api/auth/login` 需额外传 `captcha_id` 和 `captcha_code`。
+
 ## 2. 技术栈与架构
 
 - 前端：Vue 3.5 + TypeScript + Vite + Pinia + Vue Router + Element Plus（按 `tiangong-admin-ui` 设计规范与设计令牌主题化）+ ECharts + Axios，构建产物由 Nginx 托管。
@@ -115,6 +117,7 @@ tar czf backup-data-$(date +%F).tar.gz data-v2 pgdata miniodata redisdata .env
 - 保留原角色（admin/manager/sales/writer/reviewer/finance）与权限矩阵、原路径/方法/主要字段/0-1 标志位/错误提示语义；允许新增字段/端点。`/api/health` 版本号升级为 `2.0.0`。
 - 旧 hash 链接可访问，并重定向到新路由：`/settings?tab=ai|crawl|notify|users|audit` → `/settings/llm|crawl|notify|users|audit`；`/projects/:id?tab=doc|tender|check|submit|overview` → 对应的独立页面。
 - 旧系统的详情/编辑弹窗按天工规范改为独立页面或内联面板；一级导航为：工作台、标讯中心、投标项目、企业资料、数据看板、采集来源、系统设置（仅管理员可见）。
+- 新增 `GET /api/auth/captcha`（公开）用于图形验证码登录；登录接口新增必填字段 `captcha_id`、`captcha_code`，验证码一次性使用、5 分钟过期。
 
 ## 10. 验收记录（2026-12-24）
 
@@ -122,6 +125,7 @@ tar czf backup-data-$(date +%F).tar.gz data-v2 pgdata miniodata redisdata .env
 - 全流程实测通过：登录 → 主体/资料/订阅 → 导入并匹配标讯 → 立项 → 上传并解析招标文件（3 项资格、2 项评分）→ 生成清单 15 项 → 生成标书 8 章节 → 改报价触发体检 8 项问题 → 修正报价 → 导出 Word（8,355 字节）/清单（5,548 字节）→ 审核提交/强制通过 → 投递 → 结果中标 → 历史业绩入库。
 - 扩展接口实测通过：通知已读、资料 CRUD 与文件导入、文件元数据/下载/内联、平台账号、订阅预览、匹配状态、项目更新/状态、章节增删改/移动/生成/版本/恢复、设置读写与脱敏、日志、用户创建、角色越权 403、AI 假模型链路（llm_test、公告解读、匹配资格复核、AI 体检、改写任务、AI 起草任务）全部通过。
 - 前端 Playwright 走查 18 个路由全部 200，浏览器控制台无错误；已修复旧 settings tab 重定向与冗余二级面板。截图见 `deploy/screenshot-*.png`。
+- 图形验证码实测通过：验证码图片可显示与点击刷新、错误验证码提示「验证码错误或已过期」并自动刷新、验证码一次性消费、正确验证码登录成功并跳转工作台。
 - 验收过程中产生的测试数据已清理，新库恢复为迁移后状态：companies=0、projects=0、files=0、notices=3774、sources=3、users=1、audit_logs=2。
 
 ## 11. 额外信任的 HTTPS 证书（SakuraFrp 自签证书）

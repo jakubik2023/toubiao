@@ -31,8 +31,10 @@ export const useAuthStore = defineStore('auth', {
       this.ready = true; this.booted = true;
       return this.me;
     },
-    async login(username: string, password: string) {
-      await post('/api/auth/login', { username, password }, { allow401: true, quiet: true });
+    async login(username: string, password: string, captchaId: string, captchaCode: string) {
+      await post('/api/auth/login', {
+        username, password, captcha_id: captchaId, captcha_code: captchaCode,
+      }, { allow401: true, quiet: true });
       this.booted = false;
       await this.boot(true);
     },
