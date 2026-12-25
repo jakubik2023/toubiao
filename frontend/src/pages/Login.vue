@@ -74,7 +74,6 @@ async function submit() {
         </el-form-item>
         <el-button type="primary" size="large" style="width:100%;margin-top:8px" :loading="loading" @click="submit">登录</el-button>
       </el-form>
-      <div class="hint" style="margin-top:16px">首次部署的初始管理员密码保存在服务器 data/初始管理员密码.txt。</div>
     </div>
   </div>
 </template>
