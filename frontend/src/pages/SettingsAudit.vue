@@ -45,7 +45,7 @@ onMounted(load);
 </script>
 
 <template>
-  <PageHeader title="操作日志（最近 300 条）" sub="按时间倒序显示最近的系统操作记录，支持按关键词与动作筛选。">
+  <PageHeader title="操作日志" sub="按时间倒序显示最近的系统操作记录，支持按关键词与动作筛选。">
     <el-button v-if="auth.can() && loaded" :loading="loading" @click="load">刷新</el-button>
   </PageHeader>
 
