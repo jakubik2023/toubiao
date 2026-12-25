@@ -84,7 +84,6 @@ async function logout() {
         <span v-if="m.badge === 'matches' && matchesNew > 0" style="position:absolute;margin-left:34px;margin-top:-30px;background:var(--tg-danger);color:#fff;border-radius:9px;font-size:10px;line-height:16px;min-width:16px;padding:0 4px;text-align:center">{{ matchesNew > 99 ? '99+' : matchesNew }}</span>
       </button>
       <div class="rail-foot">
-        <el-icon title="通知" @click="go('/notifications')"><Bell /></el-icon>
         <el-icon title="我的账号" @click="go('/account')"><User /></el-icon>
       </div>
     </aside>
