@@ -6,3 +6,15 @@ data/
 .env
 build/
 dist/
+
+# 新版（Vue 3 + Spring Boot）构建产物与本地运行数据
+backend/target/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+deploy/data-v2/
+deploy/pgdata/
+deploy/miniodata/
+deploy/redisdata/
+deploy/certs/
+deploy/screenshot-*.png

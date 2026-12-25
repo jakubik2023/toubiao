@@ -1,0 +1,107 @@
+# AItoubiao 新栈：Vue 3 前端 + Spring Boot 后端 + PostgreSQL 16 + Redis 7 + MinIO
+# 访问入口：http://<host>:8610 ；旧服务仍占用 8600，互不影响。
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: aitoubiao-v2-db
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      POSTGRES_DB: ${DB_NAME:-aitoubiao}
+      POSTGRES_USER: ${DB_USER:-aitoubiao}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-aitoubiao}
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-aitoubiao} -d ${DB_NAME:-aitoubiao}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [aitoubiao]
+
+  redis:
+    image: redis:7-alpine
+    container_name: aitoubiao-v2-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - ./redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [aitoubiao]
+
+  minio:
+    image: pgsty/silo:RELEASE.2026-08-06T00-00-00Z
+    container_name: aitoubiao-v2-minio
+    restart: unless-stopped
+    command: ["server", "--console-address", ":9001", "/data"]
+    environment:
+      TZ: Asia/Shanghai
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-aitoubiao}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-aitoubiao-secret}
+    volumes:
+      - ./miniodata:/data
+    networks: [aitoubiao]
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    image: ai-bidding-server:2.0
+    container_name: aitoubiao-v2-backend
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-aitoubiao}
+      DB_USER: ${DB_USER:-aitoubiao}
+      DB_PASSWORD: ${DB_PASSWORD:-aitoubiao}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      APP_DATA_DIR: /app/data
+      STORAGE_TYPE: minio
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-aitoubiao}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-aitoubiao-secret}
+      MINIO_BUCKET: aitoubiao
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:-}
+      APP_SCHEDULER: "true"
+      BID_ADMIN_PASSWORD: ${BID_ADMIN_PASSWORD:-}
+      # 首次启动自动从旧 SQLite 迁移（幂等：写入 meta.legacy_migrated 后不再执行）
+      APP_MIGRATE_ENABLED: "true"
+      APP_MIGRATE_SQLITE_PATH: /legacy-data/bidding.db
+      APP_MIGRATE_LEGACY_FILES_DIR: /legacy-data/files
+      APP_MIGRATE_LEGACY_SNAPSHOTS_DIR: /legacy-data/snapshots
+      # 额外信任的 HTTPS CA（如 SakuraFrp 自动 HTTPS 自签证书），PEM 放入 ./certs 后重启 backend 生效
+      APP_EXTRA_CA_DIR: /app/extra-certs
+    volumes:
+      - ./data-v2:/app/data
+      - ./certs:/app/extra-certs:ro
+      - ../data:/legacy-data:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    networks: [aitoubiao]
+
+  web:
+    image: nginx:alpine
+    container_name: aitoubiao-v2-web
+    restart: unless-stopped
+    ports:
+      - "8610:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ../frontend/dist:/usr/share/nginx/html:ro
+    depends_on:
+      - backend
+    networks: [aitoubiao]
+
+networks:
+  aitoubiao:
+    driver: bridge
