@@ -73,6 +73,19 @@ const qualificationText = computed(() => {
   const t = notice.value?.qualification_text;
   return t ? String(t).replace(/\n{2,}/g, '\n') : '';
 });
+const aiErrorText = computed(() => String(notice.value?.ai_summary?.error || '').trim());
+const aiHasContent = computed(() => {
+  const a = notice.value?.ai_summary;
+  if (!a || typeof a !== 'object') return false;
+  if (aiErrorText.value) return false;
+  for (const k of ['one_line', 'scoring', 'suggestion']) {
+    if (String(a[k] || '').trim()) return true;
+  }
+  for (const k of ['requirements', 'key_dates', 'risks']) {
+    if (Array.isArray(a[k]) && a[k].length) return true;
+  }
+  return false;
+});
 
 function goBack() { router.push('/notices'); }
 function openDetail(nid: any) { router.push('/notices/' + nid); }
@@ -394,10 +407,10 @@ async function submitCreateProject() {
           </el-tab-pane>
 
           <el-tab-pane label="AI 解读" name="ai">
-            <div v-if="!notice.ai_summary" class="empty-box">
-              <el-empty description="还没有 AI 解读" :image-size="60">
+            <div v-if="!aiHasContent" class="empty-box">
+              <el-empty :description="aiErrorText ? 'AI 解读失败：' + aiErrorText : '还没有 AI 解读'" :image-size="60">
                 <div class="hint" style="margin-bottom: 12px">用大白话说清楚：买什么、要什么资质、怎么评分、有什么坑、值不值得投</div>
-                <el-button type="primary" :loading="aiLoading" @click="generateAi">生成 AI 解读</el-button>
+                <el-button type="primary" :loading="aiLoading" @click="generateAi">{{ notice.ai_summary ? '重新生成 AI 解读' : '生成 AI 解读' }}</el-button>
               </el-empty>
             </div>
             <div v-else class="ai-box">

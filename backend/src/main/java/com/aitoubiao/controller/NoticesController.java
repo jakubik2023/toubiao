@@ -235,11 +235,26 @@ public class NoticesController {
         } catch (Exception e) {
             throw new ApiException(502, "AI 解读失败：" + e.getMessage());
         }
+        if (!(data instanceof Map<?, ?> summary) || !summaryHasContent(summary)) {
+            throw new ApiException(502, "AI 解读失败：返回内容为空，请重试");
+        }
         Map<String, Object> upd = new LinkedHashMap<>();
         upd.put("ai_summary_json", Json.encode(data));
         upd.put("updated_at", Time.nowStr());
         db.update("notices", nid, upd);
         return data;
+    }
+
+    private static boolean summaryHasContent(Map<?, ?> summary) {
+        for (String k : List.of("one_line", "scoring", "suggestion")) {
+            Object v = summary.get(k);
+            if (v instanceof String s && !s.isBlank()) return true;
+        }
+        for (String k : List.of("requirements", "key_dates", "risks")) {
+            Object v = summary.get(k);
+            if (v instanceof Collection<?> c && !c.isEmpty()) return true;
+        }
+        return false;
     }
 
     @PostMapping("/notices/import")

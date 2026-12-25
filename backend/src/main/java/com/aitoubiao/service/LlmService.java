@@ -241,15 +241,26 @@ public class LlmService {
         }
     }
 
+    private static Object rejectErrorEnvelope(Object value) {
+        if (value instanceof Map<?, ?> m) {
+            Object err = m.get("error");
+            if (err != null && !String.valueOf(err).isBlank()) {
+                throw new LlmException("AI 返回错误：" + String.valueOf(err));
+            }
+        }
+        return value;
+    }
+
     public Object chatJson(String prompt, String system, String feature, Integer maxTokens) {
         String sys = (system == null ? "" : system) + (system != null && !system.isEmpty() ? "\n\n" : "") + "只输出合法 JSON，不要输出解释、不要代码围栏。";
         String text = chat(prompt, sys, feature, maxTokens, 0.1, 2);
         try {
-            return extractJson(text);
+            return rejectErrorEnvelope(extractJson(text));
         } catch (LlmException e) {
+            if (e.getMessage() != null && e.getMessage().startsWith("AI 返回错误：")) throw e;
             String text2 = chat("把下面内容修正为合法 JSON，只输出 JSON：\n" + cut(text, 12000),
                     "你是 JSON 修复器。", feature + ":fix", maxTokens, 0.0, 2);
-            return extractJson(text2);
+            return rejectErrorEnvelope(extractJson(text2));
         }
     }
 
