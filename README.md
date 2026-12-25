@@ -206,5 +206,3 @@ python -m pytest -q
 开源借鉴与许可说明见 [NOTICE.md](NOTICE.md)。
 
 本项目尚未指定许可证；`NOTICE.md` 记录借鉴来源与第三方依赖说明。
-
-开发者：@赛博老爸 cyberdaddy
